@@ -1,4 +1,4 @@
-// Painel completo (plugin.js) com DOM e planilha minimos simulados. Nao substitui o teste no app real.
+// Full panel (plugin.js) with a minimal fake DOM and sheet. Does not replace testing in the real app.
 const { test, after } = require("node:test"), assert = require("node:assert"), { spawn } = require("node:child_process"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const root = path.join(__dirname, ".."), srv = spawn("python3", [path.join(__dirname, "mock_fusion.py"), "8767"]);
 after(() => srv.kill());
@@ -20,19 +20,19 @@ function sheet(name) {
 const Api = { GetSheet: n => sheets.find(s => s.name === n) || null, AddSheet: n => { sheets.push(sheet(n)); }, GetActiveSheet: () => sheets[active], CreateColorFromRGB: () => 0 };
 const els = {}, el = id => els[id] = els[id] || { value: "", textContent: "", dataset: {}, focus() {} };
 const buttons = ["connect", "download", "refresh", "validate", "upload"].map(d => ({ dataset: { do: d } }));
-// Formato observado no ONLYOFFICE 10.0: responseStatus = HTTP, statusCode = erro interno; corpo de PATCH e descartado
+// Behavior seen in ONLYOFFICE 10.0: responseStatus = HTTP, statusCode = internal error; the PATCH body is dropped
 const AscSimpleRequest = { createRequest(o) {
   fetch(o.url, { method: o.method, headers: o.headers, body: o.method === "PATCH" ? undefined : o.body }).then(async r => ({ status: "success", responseStatus: r.status, statusCode: 0, responseText: await r.text() }))
     .then(o.complete, () => o.error({ status: "error", statusCode: 404 })); } };
 const win = { AscSimpleRequest, Asc: { plugin: { info: { lang: "en-US" }, callCommand(fn, a, b, cb) {
-  // como no editor: a funcao e serializada e so ve Api e Asc.scope (JSON)
+  // as in the editor: the function is serialized and only sees Api and Asc.scope (JSON)
   let r; try { r = vm.runInNewContext("(" + fn + ")()", { Api, Asc: { scope: JSON.parse(JSON.stringify(ctx.Asc.scope)) } }); } catch (e) { console.error(e.message); } setImmediate(cb, r); } } } };
 const ctx = vm.createContext({ window: win, Asc: win.Asc, URL, TextEncoder, btoa, console, navigator: {}, setImmediate, localStorage: { getItem: () => null, setItem() {} },
   fetch: (u, o) => fetch(u, o), document: { getElementById: el, documentElement: {}, querySelectorAll: q => q.startsWith("button") ? buttons : [] } });
 for (const f of ["core.js", "plugin.js"]) vm.runInContext(fs.readFileSync(path.join(root, "onlyoffice", f), "utf8"), ctx);
 const run = d => buttons.find(b => b.dataset.do === d).onclick();
 
-test("conecta, baixa, edita, valida, confirma e envia", async () => {
+test("connects, downloads, edits, validates, confirms and uploads", async () => {
   await new Promise(r => srv.stdout.once("data", r));
   win.Asc.plugin.init();
   Object.assign(el("host"), { value: "http://127.0.0.1:8767" }); el("user").value = "demo"; el("password").value = "demo";
@@ -40,19 +40,19 @@ test("conecta, baixa, edita, valida, confirma e envia", async () => {
   await run("connect"); assert.match(el("msg").textContent, /^Ready/); assert.strictEqual(el("password").value, "");
   await run("download"); assert.match(el("msg").textContent, /^10 row\(s\) downloaded/);
   const s = Api.GetSheet("suppliers"), m = Api.GetSheet("~suppliers");
-  assert(s && m && !m.visible); assert.strictEqual(s.g["1,4"], "=Forn 0"); assert.strictEqual(s.g["1,3"], "300000003273000000");
-  assert(!JSON.stringify(m.g).includes("demo"), "credencial vazou para a planilha");
+  assert(s && m && !m.visible); assert.strictEqual(s.g["1,4"], "=Vendor 0"); assert.strictEqual(s.g["1,3"], "300000003273000000");
+  assert(!JSON.stringify(m.g).includes("demo"), "credential leaked into the sheet");
   await run("validate"); assert.strictEqual(el("msg").textContent, "No changes.");
-  const add = Api.AddSheet; Api.AddSheet = () => { throw new Error("falha proposital"); };
+  const add = Api.AddSheet; Api.AddSheet = () => { throw new Error("deliberate failure"); };
   await run("download"); assert.match(el("msg").textContent, /rejected the operation/); Api.AddSheet = add;
-  s.g["1,4"] = "Novo"; s.g["2,0"] = "DELETE"; s.g["3,3"] = "1"; s.g["12,4"] = "Criado";
+  s.g["1,4"] = "New name"; s.g["2,0"] = "DELETE"; s.g["3,3"] = "1"; s.g["12,4"] = "Created Co";
   const up = run("upload");
   while (!el("yes").onclick) await new Promise(r => setTimeout(r, 5));
   assert.match(el("ask-text").textContent, /Create: 1 · Update: 1 · Delete: 1 · With errors \(not sent\): 1/);
   el("yes").onclick(); await up;
   assert.match(el("msg").textContent, /^3 sent, 0 failed, 1 not sent/);
   assert.deepStrictEqual([s.g["1,1"], s.g["2,1"], s.g["12,1"]], ["Updated", "Deleted", "Created"]);
-  assert.strictEqual(s.g["1,4"], "Novo", "PATCH chegou sem corpo");
+  assert.strictEqual(s.g["1,4"], "New name", "PATCH arrived without a body");
   assert.match(s.g["3,1"], /read-only/); assert.match(s.g["12,2"], /^suppliers\/\d+$/);
   s.g["3,3"] = "300000003273000002"; await run("validate"); assert.strictEqual(el("msg").textContent, "No changes.");
 });

@@ -1,4 +1,4 @@
-"""OpenADFdi para LibreOffice Calc: menus, dialogos e planilha."""
+"""OpenADFdi for LibreOffice Calc: menus, dialogs and sheet."""
 import json
 import os
 import traceback
@@ -14,7 +14,7 @@ import openadfdi_core as core
 from openadfdi_core import t
 
 ID = "org.openadfdi.Calc"
-_session = {"client": None}  # senha/token so em memoria, ate fechar o LibreOffice
+_session = {"client": None}  # password/token kept in memory only, until LibreOffice closes
 GREY, BLUE, RED, GREEN = 0xE7E9EC, 0xCFE2F3, 0xF9D6D5, 0xD9EAD3
 
 
@@ -42,7 +42,7 @@ class OpenADFdi(unohelper.Base, XJobExecutor):
         except Exception:
             self.box(traceback.format_exc(), ERRORBOX)
 
-    # ---------- comandos ----------
+    # ---------- commands ----------
 
     def do_connect(self):
         prefs = self.prefs()
@@ -112,7 +112,7 @@ class OpenADFdi(unohelper.Base, XJobExecutor):
                     snaps[row["key"]] = row["values"]
                 self.after(sheet, meta, op, row)
             self.status(sheet, op["row"], message, GREEN if ok else RED)
-            # grava a cada linha: se o LibreOffice cair, nada e enviado em dobro
+            # saved after every row: if LibreOffice crashes, nothing is sent twice
             self.save_meta(sheet, meta, snaps)
         try:
             core.upload(client, meta, ops, snaps, report)
@@ -124,7 +124,7 @@ class OpenADFdi(unohelper.Base, XJobExecutor):
     def do_about(self):
         self.box("OpenADFdi 0.1.2\n" + t("Spreadsheets connected to the Oracle Fusion REST API. Independent project, not affiliated with Oracle."))
 
-    # ---------- planilha ----------
+    # ---------- sheet ----------
 
     def load(self, client, meta, sheet):
         bar = self.doc.CurrentController.StatusIndicator
@@ -133,7 +133,7 @@ class OpenADFdi(unohelper.Base, XJobExecutor):
             cols = meta["columns"]
             rows, more = client.fetch(meta["resource"], [c["name"] for c in cols], meta["q"], meta["limit"], bar.setValue)
             snaps = {r["key"]: r["values"] for r in rows}
-            core.dump_meta(meta, snaps)  # falha antes de tocar na planilha
+            core.dump_meta(meta, snaps)  # fails before touching the sheet
             if sheet is None:
                 sheet = self.new_sheet(meta["resource"].split("/")[-1])
             self.doc.lockControllers()
@@ -156,7 +156,7 @@ class OpenADFdi(unohelper.Base, XJobExecutor):
     def layout(self, sheet, cols, n, as_text):
         text = self.number_format("@")
         for i, c in enumerate(cols):
-            if as_text[i]:  # preserva zeros a esquerda e datas ISO, inclusive em linhas novas
+            if as_text[i]:  # keeps leading zeros and ISO dates, also in new rows
                 sheet.Columns.getByIndex(i + 3).NumberFormat = text
         head = sheet.getCellRangeByPosition(0, 0, len(cols) + 2, 0)
         head.setDataArray((tuple(core.header(cols)),))
@@ -223,7 +223,7 @@ class OpenADFdi(unohelper.Base, XJobExecutor):
             self.status(sheet, o["row"], "; ".join(o["errors"]) or label[o["kind"]], RED if o["errors"] else BLUE)
 
     def after(self, sheet, meta, op, row):
-        """Reflete na planilha o que o Fusion gravou."""
+        """Shows in the sheet what Fusion saved."""
         rng = sheet.getCellRangeByPosition(2, op["row"], len(meta["columns"]) + 2, op["row"])
         if row:
             rng.setDataArray(((row["key"],) + tuple(core.to_cell(c, v) for c, v in zip(meta["columns"], row["values"])),))
@@ -231,7 +231,7 @@ class OpenADFdi(unohelper.Base, XJobExecutor):
             rng.clearContents(1023)
             sheet.getCellByPosition(0, op["row"]).String = ""
 
-    # ---------- apoio ----------
+    # ---------- helpers ----------
 
     def ui_language(self):
         node = uno.createUnoStruct("com.sun.star.beans.PropertyValue")

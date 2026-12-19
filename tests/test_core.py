@@ -33,13 +33,13 @@ class T(unittest.TestCase):
 
     def test_crud_survives_sort(self):
         rows = self.sheet()
-        rows[0]["cells"][1] = "Novo nome"; rows[1]["action"] = "excluir"; rows[2]["cells"][4] = "25/12/2026"
-        rows.append({"row": 9, "action": "", "key": "", "cells": ["", "Criado", "00077", 10.0, "", "sim", ""]})
+        rows[0]["cells"][1] = "New name"; rows[1]["action"] = "excluir"; rows[2]["cells"][4] = "25/12/2026"
+        rows.append({"row": 9, "action": "", "key": "", "cells": ["", "Created Co", "00077", 10.0, "", "sim", ""]})
         rows.reverse()
         _, out = self.run_up(rows)
         self.assertTrue(all(x[1] for x in out), out); self.assertEqual([x[0] for x in out], ["delete", "update", "update", "create"])
         db = list(self.s.db.values())
-        self.assertEqual(db[0]["Supplier"], "Novo nome"); self.assertEqual(db[1]["InactiveDate"], "2026-12-25")
+        self.assertEqual(db[0]["Supplier"], "New name"); self.assertEqual(db[1]["InactiveDate"], "2026-12-25")
         self.assertEqual((db[-1]["SupplierNumber"], db[-1]["OneTime"]), ("00077", True))
 
     def test_validation(self):
@@ -53,12 +53,12 @@ class T(unittest.TestCase):
 
     def test_conflict_error_and_partial(self):
         rows = self.sheet()
-        for r in rows[:3]: r["cells"][1] = "Meu"
-        rows[1]["cells"][1] = "FALHA"
+        for r in rows[:3]: r["cells"][1] = "Mine"
+        rows[1]["cells"][1] = "REJECT"
         list(self.s.db.values())[0]["CreditLimit"] = 99
         _, out = self.run_up(rows)
         self.assertEqual([x[1] for x in out], [False, False, True])
-        self.assertIn("Conflict", out[0][2]); self.assertIn("recusado", out[1][2])
+        self.assertIn("Conflict", out[0][2]); self.assertIn("Supplier rejected", out[1][2])
 
     def test_language(self):
         import glob, re
@@ -77,8 +77,8 @@ class T(unittest.TestCase):
     def test_security(self):
         rows = self.sheet(); rows[0]["cells"][1] = "z"; rows[1]["cells"][1] = "z"
         ops = c.plan(self.meta, rows, self.snaps)
-        with self.assertRaises(c.FusionError): c.upload(self.cl, dict(self.meta, host="https://outro"), ops, self.snaps, None)
-        bad = c.Client(self.url, "demo", "errada"); self.s.log.clear(); seen = []
+        with self.assertRaises(c.FusionError): c.upload(self.cl, dict(self.meta, host="https://other"), ops, self.snaps, None)
+        bad = c.Client(self.url, "demo", "wrong"); self.s.log.clear(); seen = []
         with self.assertRaises(c.FusionError): c.upload(bad, self.meta, ops, self.snaps, lambda *a: seen.append(a))
         self.assertEqual((len(self.s.log), len(seen)), (1, 1))
         with self.assertRaises(c.FusionError): self.cl.request("GET", "redirect")

@@ -1,15 +1,15 @@
-/* Interface do OpenADFdi no ONLYOFFICE: painel, HTTP nativo e planilha. */
+/* OpenADFdi UI for ONLYOFFICE: panel, native HTTP and sheet. */
 (function () {
   "use strict";
   const C = window.OpenADFdi, t = C.t, $ = id => document.getElementById(id);
-  let client = null; // senha/token so em memoria, enquanto o painel estiver aberto
+  let client = null; // password/token kept in memory only, while the panel is open
 
-  // O Fusion nao envia CORS; o app desktop oferece uma requisicao nativa sem essa restricao.
+  // Fusion sends no CORS headers; the desktop app offers a native request without that restriction.
   function transport(r) {
     if (window.AscSimpleRequest) return new Promise(done => {
-      // responseStatus e o HTTP; statusCode e erro interno do app (em timeout ele inventa 404).
+      // responseStatus is the HTTP status; statusCode is an app-internal error (on timeout it makes up a 404).
       const end = e => done({ status: Number((e && e.responseStatus) || 0), text: (e && e.responseText) || "" });
-      // O app descarta o corpo do PATCH (visto no 10.0/macOS); o Fusion aceita POST com este cabecalho.
+      // The app drops the PATCH body (seen on 10.0/macOS); Oracle documents POST with this header.
       const patch = r.method === "PATCH", headers = patch ? { ...r.headers, "X-HTTP-Method-Override": "PATCH" } : r.headers;
       const o = { url: r.url, method: patch ? "POST" : r.method, headers, timeout: 90000, complete: end, error: end };
       if (r.body !== undefined) o.body = r.body;
@@ -19,7 +19,7 @@
       .then(async x => ({ status: x.status, text: await x.text() }), () => ({ status: 0, text: "" }));
   }
 
-  // fn roda dentro do editor e so enxerga Asc.scope. Tem de devolver algo: excecao la dentro chega aqui como undefined.
+  // fn runs inside the editor and only sees Asc.scope. It must return something: an exception in there arrives here as undefined.
   function sheetCall(scope, fn) {
     return new Promise((done, fail) => {
       Asc.scope = { a: scope };
@@ -50,11 +50,11 @@
     const cols = meta.columns;
     const { rows, more } = await client.fetch(meta.resource, cols.map(c => c.name), meta.q, meta.limit, n => say(t("Downloading from Fusion...") + " " + n));
     const snaps = new Map(rows.map(r => [r.key, r.values]));
-    const metaGrid = C.dumpMeta(meta, snaps); // falha antes de tocar na planilha
+    const metaGrid = C.dumpMeta(meta, snaps); // fails before touching the sheet
     await sheetCall({
       name, base: meta.resource.split("/").pop().slice(0, 26), head: C.header(cols), meta: metaGrid,
       data: rows.map(r => ["", "", r.key].concat(cols.map((c, i) => C.toCell(c, r.values[i])))),
-      text: cols.map((c, i) => C.isText(c) || rows.some(r => typeof r.values[i] === "string")), // inclui IDs longos
+      text: cols.map((c, i) => C.isText(c) || rows.some(r => typeof r.values[i] === "string")), // includes long IDs
       ro: cols.map(c => c.mode === "ro")
     }, function () {
       var a = Asc.scope.a, name = a.name, i, s;
@@ -66,12 +66,12 @@
       if (name) { s = Api.GetSheet(name); s.GetUsedRange().Clear(); } else {
         name = a.base;
         for (i = 2; Api.GetSheet(name) || Api.GetSheet("~" + name); i++) name = a.base + " " + i;
-        // Auxiliar primeiro: SetVisible nao redesenha as abas, mas o AddSheet seguinte sim.
+        // Helper sheet first: SetVisible does not redraw the tabs, but the next AddSheet does.
         Api.AddSheet("~" + name); Api.GetSheet("~" + name).SetVisible(false);
         Api.AddSheet(name); s = Api.GetSheet(name);
       }
       var last = Math.max(a.data.length + 1000, 2000), m = Api.GetSheet("~" + name);
-      // Formato texto antes do valor: preserva zeros a esquerda e impede que "=..." vire formula.
+      // Text format before the value: keeps leading zeros and stops "=..." from becoming a formula.
       col(s, 2, 0, last).SetNumberFormat("@");
       a.text.forEach(function (t, i) { if (t) col(s, i + 3, 0, last).SetNumberFormat("@"); });
       put(s, 0, [a.head]);
@@ -123,10 +123,10 @@
     row: o.row, text: o.errors.join("; ") || t(LABEL[o.kind]), rgb: o.errors.length ? COLORS.bad : COLORS.todo })), cur.rows.length);
   const describe = s => t("Create: {0} · Update: {1} · Delete: {2} · With errors (not sent): {3}", s.create, s.update, s.delete, s.errors);
 
-  // ---------- painel ----------
+  // ---------- panel ----------
 
   function say(text, bad) { $("msg").textContent = text; $("msg").className = bad ? "bad" : ""; }
-  // window.confirm nao e confiavel dentro do painel do app desktop.
+  // window.confirm is not reliable inside the desktop app panel.
   function ask(text) {
     $("ask-text").textContent = text;
     $("ask").hidden = false;
@@ -145,7 +145,7 @@
     async connect() {
       client = new C.Client(transport, $("host").value, $("user").value.trim(), $("password").value, $("token").value.trim());
       $("password").value = $("token").value = "";
-      try { localStorage.setItem("openadfdi", JSON.stringify({ host: client.host, user: $("user").value.trim() })); } catch (e) { /* opcional */ }
+      try { localStorage.setItem("openadfdi", JSON.stringify({ host: client.host, user: $("user").value.trim() })); } catch (e) { /* optional */ }
       $("login").open = false;
       $("login-title").textContent = t("Connection: {0}", client.host.replace("https://", ""));
       say(t("Ready. Credentials are checked on the first download and are never saved."));
@@ -188,7 +188,7 @@
         }
         await paint(cur.name, [{ row: op.row, text, rgb: ok ? COLORS.ok : COLORS.bad, gone: ok && !row,
           cells: ok ? (row ? [row.key].concat(meta.columns.map((c, i) => C.toCell(c, row.values[i]))) : [""].concat(meta.columns.map(() => ""))) : null }]);
-        if (ok) await saveMeta(cur.name, meta, snaps); // a cada linha: nada e enviado em dobro
+        if (ok) await saveMeta(cur.name, meta, snaps); // after every row: nothing is sent twice
       });
       say(t("{0} sent, {1} failed, {2} not sent due to validation errors. See the Status column.", done - fails, fails, s.errors), fails > 0);
     }
@@ -199,7 +199,7 @@
     C.setLanguage(lang);
     document.documentElement.lang = /^pt/i.test(lang) ? "pt-BR" : "en";
     document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t(e.textContent); });
-    try { const p = JSON.parse(localStorage.getItem("openadfdi") || "{}"); $("host").value = p.host || ""; $("user").value = p.user || ""; } catch (e) { /* opcional */ }
+    try { const p = JSON.parse(localStorage.getItem("openadfdi") || "{}"); $("host").value = p.host || ""; $("user").value = p.user || ""; } catch (e) { /* optional */ }
     const buttons = document.querySelectorAll("button[data-do]");
     buttons.forEach(b => b.onclick = async () => {
       buttons.forEach(x => x.disabled = true);

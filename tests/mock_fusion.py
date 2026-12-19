@@ -1,4 +1,4 @@
-"""Fusion simulado (ADF REST) para testes. python3 tests/mock_fusion.py [porta]"""
+"""Simulated Fusion (ADF REST) for tests. python3 tests/mock_fusion.py [port]"""
 import base64, json, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
@@ -13,12 +13,12 @@ ATTRS = [A("SupplierId", "integer", "never"), A("Supplier", "string", inputRequi
 def make(port=0, n=1203, verbose=False):
     db, log = {}, []
     for i in range(n):
-        k = 300000003273000000 + i  # 18 digitos: excede a precisao de um double
-        db[str(k)] = dict(SupplierId=k, Supplier="=Forn %d" % i, SupplierNumber="%05d" % i, CreditLimit=i + .5,
+        k = 300000003273000000 + i  # 18 digits: exceeds the precision of a double
+        db[str(k)] = dict(SupplierId=k, Supplier="=Vendor %d" % i, SupplierNumber="%05d" % i, CreditLimit=i + .5,
                           InactiveDate="2026-12-31", OneTime=False, Status="ACTIVE")
 
     class H(BaseHTTPRequestHandler):
-        # "demo" sem senha existe porque a automacao de tela nao digita em campo de senha
+        # "demo" with no password exists because UI automation cannot type into password fields
         ok = ["Basic " + base64.b64encode(x).decode() for x in (b"demo:demo", b"demo:")] + ["Bearer tok"]
 
         def log_message(self, *a): pass
@@ -55,16 +55,16 @@ def make(port=0, n=1203, verbose=False):
                 ks = list(db); o, l = int(qs.get("offset", 0)), int(qs.get("limit", 25))
                 return self.out(200, {"items": [item(k) for k in ks[o:o + l]], "hasMore": o + l < len(ks)})
             body = json.loads(raw) if raw else {}
-            if body.get("Supplier") == "FALHA":
-                return self.out(400, {"title": "Bad Request", "o:errorDetails": [{"detail": "Fornecedor recusado"}]})
+            if body.get("Supplier") == "REJECT":
+                return self.out(400, {"title": "Bad Request", "o:errorDetails": [{"detail": "Supplier rejected"}]})
             if p == "suppliers" and m == "POST":
                 k = str(max(map(int, db), default=0) + 1)
                 db[k] = dict({a["name"]: None for a in ATTRS}, **body, SupplierId=int(k), Status="ACTIVE")
                 return self.out(201, item(k))
             k = p.split("/")[-1]
-            if k not in db: return self.out(404, "nada")
+            if k not in db: return self.out(404, "not found")
             etag = '"%d"' % (hash(json.dumps(db[k])) & 0xffffffff)
-            if m != "GET" and self.headers.get("If-Match", etag) != etag: return self.out(412, "mudou")
+            if m != "GET" and self.headers.get("If-Match", etag) != etag: return self.out(412, "changed")
             if m == "PATCH": db[k].update(body)
             if m == "DELETE": del db[k]; return self.out(204)
             return self.out(200, item(k), etag)
@@ -82,5 +82,5 @@ def start():
 
 if __name__ == "__main__":
     s = make(int(sys.argv[1]) if len(sys.argv) > 1 else 8765, 30, True)
-    print("Fusion simulado em http://127.0.0.1:%d  usuario demo / senha demo  recurso suppliers" % s.server_port, flush=True)
+    print("Simulated Fusion at http://127.0.0.1:%d  user demo / password demo  resource suppliers" % s.server_port, flush=True)
     s.serve_forever()

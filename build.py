@@ -1,4 +1,4 @@
-"""Gera dist/OpenADFdi.oxt e dist/OpenADFdi.plugin. Uso: python3 build.py"""
+"""Builds dist/OpenADFdi.oxt and dist/OpenADFdi.plugin. Usage: python3 build.py"""
 import json, pathlib, zipfile
 root = pathlib.Path(__file__).resolve().parent
 PT = json.loads((root / "libreoffice/pythonpath/openadfdi_pt.json").read_text("utf-8"))

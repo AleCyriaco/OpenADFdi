@@ -1,160 +1,158 @@
 # OpenADFdi
 
-Planilhas conectadas ao **Oracle Fusion Cloud** no **LibreOffice Calc** e no **ONLYOFFICE**, para **macOS e Windows**.
+Spreadsheets connected to **Oracle Fusion Cloud** in **LibreOffice Calc** and **ONLYOFFICE**, for **macOS and Windows**.
 
-*English: LibreOffice and ONLYOFFICE add-ons to download, edit, validate and upload Oracle Fusion Cloud data through its public REST API. The interface follows the suite language (Portuguese or English).*
+![The OpenADFdi panel in ONLYOFFICE, with sample data](docs/onlyoffice.png)
 
-![Painel do OpenADFdi no ONLYOFFICE, com dados fictícios](docs/onlyoffice.png)
+## Purpose
 
-## Objetivo
+Oracle ADF Desktop Integration (ADFdi) connects spreadsheets to Fusion, but only works in Microsoft Excel for Windows. OpenADFdi brings the same idea to open office suites, on the Mac too:
 
-O Oracle ADF Desktop Integration (ADFdi) liga planilhas ao Fusion, mas só funciona no Microsoft Excel para Windows. O OpenADFdi leva a mesma ideia a suítes de escritório abertas, também no Mac:
+1. **download** Fusion data into a sheet;
+2. **edit** many rows as in any spreadsheet;
+3. **validate** before sending;
+4. **upload** only what changed and see the result of each row.
 
-1. **baixar** dados do Fusion para uma aba;
-2. **editar** várias linhas como em qualquer planilha;
-3. **validar** antes de enviar;
-4. **enviar** só o que mudou e ver o resultado de cada linha.
+This is an independent project, with its own code built on the public REST API. It is **not affiliated with Oracle**.
 
-É um projeto independente, com código próprio sobre a API REST pública, **sem vínculo com a Oracle**.
+> **It does not open the `.xlsx` workbooks that Fusion generates for ADFdi.** Those use a proprietary protocol. Here, a sheet starts from a REST resource such as `suppliers`.
 
-> **Não abre as planilhas `.xlsx` que o Fusion gera para o ADFdi.** Elas usam um protocolo proprietário. Aqui a planilha nasce de um recurso REST, como `suppliers`.
+## Current status
 
-## Situação atual
-
-Versão inicial (0.1.2). Comece por um ambiente de teste, com poucas linhas.
+Early version (0.1.2). Start with a test environment and a few rows.
 
 | | macOS | Windows |
 |---|---|---|
-| **LibreOffice Calc** | Testado no 26.8.3 | Compatível por projeto, ainda não testado |
-| **ONLYOFFICE Desktop Editors** | Testado no 10.0 | Compatível por projeto, ainda não testado |
+| **LibreOffice Calc** | Tested on 26.8.3 | Compatible by design, not tested yet |
+| **ONLYOFFICE Desktop Editors** | Tested on 10.0 | Compatible by design, not tested yet |
 
-Os testes usam um Fusion simulado, incluído no repositório. O envio ainda não foi validado em um Fusion real. Se testar no Windows ou no Fusion, conte o resultado em [Issues](https://github.com/AleCyriaco/OpenADFdi/issues), sem incluir dados da sua empresa.
+Tests use a simulated Fusion server, included in this repository. Uploading has not been validated against a real Fusion environment yet. If you try it on Windows or with Fusion, please share the result in [Issues](https://github.com/AleCyriaco/OpenADFdi/issues), without including company data.
 
-## Instalar
+## Install
 
-Baixe o arquivo da sua suíte. Não descompacte.
+Download the file for your suite. Do not unzip it.
 
-| Suíte | Arquivo |
+| Suite | File |
 |---|---|
 | LibreOffice | [OpenADFdi.oxt](https://github.com/AleCyriaco/OpenADFdi/releases/latest/download/OpenADFdi.oxt) |
 | ONLYOFFICE | [OpenADFdi.plugin](https://github.com/AleCyriaco/OpenADFdi/releases/latest/download/OpenADFdi.plugin) |
 
-### LibreOffice (macOS e Windows)
+### LibreOffice (macOS and Windows)
 
-1. Abra **Ferramentas → Extensões** (*Tools → Extensions*).
-2. Clique em **Adicionar** (*Add*) e escolha `OpenADFdi.oxt`.
-3. Feche o LibreOffice por completo e abra de novo.
-4. Abra uma planilha: o menu **OpenADFdi** aparece na barra de menus.
+1. Open **Tools → Extensions**.
+2. Click **Add** and choose `OpenADFdi.oxt`.
+3. Quit LibreOffice completely and open it again.
+4. Open a spreadsheet: the **OpenADFdi** menu appears in the menu bar.
 
-No macOS, instale por esse menu: no 26.8.3, o comando `unopkg` do terminal falhou com extensões em Python.
+On macOS, use this menu to install: on 26.8.3, the `unopkg` terminal command failed with Python extensions.
 
-### ONLYOFFICE Desktop Editors (macOS e Windows)
+### ONLYOFFICE Desktop Editors (macOS and Windows)
 
-1. Abra ou crie uma planilha.
-2. Na guia **Plugins**, abra **Plugin Manager** (Gerenciador de plugins).
-3. Clique em **Install plugin manually** (instalar manualmente), na parte de baixo, e escolha `OpenADFdi.plugin`.
-4. Clique em **OpenADFdi** na guia Plugins: o painel abre à direita.
+1. Open or create a spreadsheet.
+2. On the **Plugins** tab, open **Plugin Manager**.
+3. Click **Install plugin manually**, at the bottom, and choose `OpenADFdi.plugin`.
+4. Click **OpenADFdi** on the Plugins tab: the panel opens on the right.
 
-Se esse botão não funcionar, feche o ONLYOFFICE, descompacte o `.plugin` (é um zip) e copie o conteúdo para uma pasta chamada `{DC486850-5D4B-4543-A186-94811AE03D1D}` dentro de:
+If that button does not work, quit ONLYOFFICE, unzip the `.plugin` file (it is a zip) and copy its contents into a folder named `{DC486850-5D4B-4543-A186-94811AE03D1D}` inside:
 
 - macOS: `~/Library/Application Support/asc.onlyoffice.ONLYOFFICE/data/sdkjs-plugins/`
 - Windows: `%LOCALAPPDATA%\ONLYOFFICE\DesktopEditors\data\sdkjs-plugins\`
 
-O plugin é para o aplicativo de desktop. A versão web não foi testada.
+The plugin is for the desktop app. The web version has not been tested.
 
-## Usar
+## Use
 
-Os comandos são os mesmos nas duas suítes: no menu **OpenADFdi** do LibreOffice ou no painel do ONLYOFFICE. O idioma segue o da suíte: português ou, nos demais casos, inglês.
+The commands are the same in both suites: in the **OpenADFdi** menu in LibreOffice, or in the ONLYOFFICE panel. The interface follows the suite language: Portuguese, or English for every other language.
 
-### 1. Conectar
+### 1. Connect
 
-Informe a URL do ambiente (`https://seu-ambiente.oraclecloud.com`), o usuário e a senha. Se o ambiente só aceita login único (SSO), informe um token de acesso no lugar da senha.
+Enter the environment URL (`https://your-environment.oraclecloud.com`), user and password. If the environment only accepts single sign-on (SSO), enter an access token instead of the password.
 
-Seu usuário precisa ter permissão para usar o recurso pela API REST. As credenciais são verificadas no primeiro download.
+Your user needs permission to use the resource through the REST API. Credentials are checked on the first download.
 
-### 2. Baixar
+### 2. Download
 
-| Campo | O que informar | Exemplo |
+| Field | What to enter | Example |
 |---|---|---|
-| Recurso REST | Nome do recurso, como na documentação REST da Oracle | `suppliers` |
-| Filtro (q) | Opcional. Condição para limitar as linhas | `Supplier LIKE 'A%'` |
-| Colunas | Opcional. Nomes separados por vírgula; vazio traz todas | `SupplierId,Supplier` |
-| Máximo de linhas | Limite do download | `500` |
+| REST resource | Resource name, as in Oracle's REST documentation | `suppliers` |
+| Filter (q) | Optional. Condition that limits the rows | `Supplier LIKE 'A%'` |
+| Columns | Optional. Comma-separated names; blank brings all | `SupplierId,Supplier` |
+| Maximum rows | Download limit | `500` |
 
-Para um nível filho, use o caminho completo: `suppliers/<id>/child/sites`. Os dados entram em uma aba nova.
+For a child level, use the full path: `suppliers/<id>/child/sites`. The data goes into a new sheet.
 
-### 3. Editar
+### 3. Edit
 
-| Para | Faça |
+| To | Do this |
 |---|---|
-| Alterar | Edite as células da linha |
-| Criar | Preencha uma linha nova abaixo dos dados |
-| Excluir | Escreva `EXCLUIR` ou `DELETE` na coluna A |
+| Update | Edit the cells in the row |
+| Create | Fill in a new row below the data |
+| Delete | Type `DELETE` in column A |
 
-- Cabeçalho **cinza**: somente leitura. Cabeçalho com `*`: obrigatório.
-- Pode ordenar e filtrar linhas. **Não** renomeie a aba nem mova, apague ou renomeie colunas.
-- Ao duplicar uma linha para criar outra, apague a coluna C (oculta) da cópia.
+- **Gray** header: read-only. Header with `*`: required.
+- You can sort and filter rows. Do **not** rename the sheet, or move, delete or rename columns.
+- If you duplicate a row to create another one, clear column C (hidden) in the copy.
 
-### 4. Validar
+### 4. Validate
 
-**Validar** confere tipos, tamanhos e campos obrigatórios sem enviar nada. A coluna **Status** mostra o que será criado, atualizado ou excluído, e os erros.
+**Validate** checks types, lengths and required fields without sending anything. The **Status** column shows what will be created, updated or deleted, and any errors.
 
-### 5. Enviar
+### 5. Upload
 
-**Enviar ao Fusion** mostra um resumo e pede confirmação. Linhas com erro não são enviadas. Depois, veja a coluna **Status**:
+**Send to Fusion** shows a summary and asks for confirmation. Rows with errors are not sent. Afterwards, check the **Status** column:
 
-| Status | Significado |
+| Status | Meaning |
 |---|---|
-| Criado, Atualizado, Excluído | O Fusion confirmou |
-| Conflito | Alguém mudou o registro depois do download. Nada foi sobrescrito: baixe de novo |
-| HTTP 400 e outros erros | O Fusion recusou. O motivo aparece ao lado |
-| INCERTO | A rede caiu durante o envio. **Confira no Fusion antes de reenviar** |
+| Created, Updated, Deleted | Confirmed by Fusion |
+| Conflict | Someone changed the record after your download. Nothing was overwritten: download again |
+| HTTP 400 and other errors | Rejected by Fusion. The reason is shown next to it |
+| UNCERTAIN | The network failed during the upload. **Check in Fusion before sending again** |
 
-**Atualizar do Fusion** baixa a aba de novo e avisa se houver edições não enviadas.
+**Refresh from Fusion** downloads the sheet again and warns you about unsent changes.
 
-## Segurança
+## Security
 
-- Senha e token ficam só na memória. O plugin lembra apenas a URL e o usuário.
-- O arquivo guarda os dados baixados, com uma cópia dos originais na aba oculta `~nome`. Trate-o como dado confidencial da empresa.
-- O envio só vai para o ambiente de onde a planilha veio.
-- O plugin só se comunica com a URL que você informar.
+- The password and token are kept in memory only. The add-on remembers just the URL and the user.
+- The file holds the downloaded data, with a copy of the original values in the hidden sheet `~name`. Treat it as confidential company data.
+- Uploads only go to the environment the sheet came from.
+- The add-on only communicates with the URL you enter.
 
-## Problemas comuns
+## Common problems
 
-| Mensagem | O que verificar |
+| Message | What to check |
 |---|---|
-| Usuário, senha ou token recusado | Se o ambiente usa SSO, informe um token |
-| Sem permissão para este recurso | Peça ao administrador do Fusion acesso ao recurso REST |
-| Falha de rede ou certificado | URL, VPN e proxy da empresa |
-| Esta aba não foi baixada pelo OpenADFdi | A aba foi renomeada ou não é a que você baixou |
-| O cabeçalho mudou | Desfaça a mudança nas colunas ou baixe de novo |
+| User, password or token rejected | If the environment uses SSO, enter a token |
+| No permission for this resource | Ask your Fusion administrator for access to the REST resource |
+| Network or certificate failure | URL, VPN and company proxy |
+| This sheet was not downloaded by OpenADFdi | The sheet was renamed, or is not the one you downloaded |
+| The header changed | Undo the column change or download again |
 
-## Limites
+## Limitations
 
-Sem listas de valores (LOV) e sem login SSO interativo. Envia uma requisição por linha, e cada aba trata um único nível (pai ou filho).
+No lists of values (LOV) and no interactive SSO login. It sends one request per row, and each sheet handles a single level (parent or child).
 
-## Desenvolver
+## Develop
 
-Precisa de Python 3 e, para os testes do ONLYOFFICE, Node.js. Não há dependências a instalar.
+You need Python 3 and, for the ONLYOFFICE tests, Node.js. There are no dependencies to install.
 
 ```bash
-python3 build.py                 # gera dist/OpenADFdi.oxt e dist/OpenADFdi.plugin
-python3 tests/test_core.py       # núcleo Python
-node --test tests/*.test.js      # núcleo JavaScript e painel
-./tests/lo_test.sh               # LibreOffice real, só no macOS
-python3 tests/mock_fusion.py     # Fusion simulado
+python3 build.py                 # builds dist/OpenADFdi.oxt and dist/OpenADFdi.plugin
+python3 tests/test_core.py       # Python core
+node --test tests/*.test.js      # JavaScript core and panel
+./tests/lo_test.sh               # real LibreOffice, macOS only
+python3 tests/mock_fusion.py     # simulated Fusion
 ```
 
-O Fusion simulado responde em `http://127.0.0.1:8765`, recurso `suppliers`, usuário e senha `demo`. Serve para experimentar sem tocar em um ambiente real.
+The simulated Fusion runs at `http://127.0.0.1:8765`, with resource `suppliers`, user and password `demo`. Use it to experiment without touching a real environment.
 
-- `libreoffice/`: extensão em Python/UNO. `onlyoffice/`: plugin em JavaScript. Os dois núcleos seguem as mesmas regras; mude ambos.
-- Textos ficam em inglês no código e em português em `libreoffice/pythonpath/openadfdi_pt.json`.
-- O ONLYOFFICE 10.0 para macOS descarta o corpo do `PATCH`. Por isso o plugin envia `POST` com `X-HTTP-Method-Override: PATCH`.
+- `libreoffice/`: Python/UNO extension. `onlyoffice/`: JavaScript plugin. Both cores follow the same rules; change both.
+- Source strings are in English. The Portuguese translation is in `libreoffice/pythonpath/openadfdi_pt.json`.
+- ONLYOFFICE 10.0 for macOS drops the `PATCH` body. The plugin therefore sends `POST` with `X-HTTP-Method-Override: PATCH`.
 
-## Licença
+## License
 
-[MIT](LICENSE): pode usar, modificar e redistribuir, mantendo o aviso de copyright. Sem garantia.
+[MIT](LICENSE): you may use, modify and redistribute it, keeping the copyright notice. No warranty.
 
-## Marcas
+## Trademarks
 
-Oracle, Oracle Fusion e ADF são marcas da Oracle. LibreOffice e ONLYOFFICE pertencem aos respectivos donos.
+Oracle, Oracle Fusion and ADF are trademarks of Oracle. LibreOffice and ONLYOFFICE belong to their respective owners.

@@ -1,6 +1,6 @@
-"""Teste no Calc real. Roda como macro dentro do LibreOffice (ver lo_test.sh): no macOS o
-Python embutido so pode ser iniciado pelo proprio LibreOffice. A instalacao da .oxt nao e
-coberta: no 26.8.3 para macOS o unopkg nao registra extensoes Python."""
+"""Test in the real Calc. Runs as a macro inside LibreOffice (see lo_test.sh): on macOS the
+bundled Python can only be started by LibreOffice itself. Installing the .oxt is not covered:
+on 26.8.3 for macOS, unopkg does not register Python extensions."""
 import os, sys, time, traceback
 ROOT, TMP = os.environ["OADFDI_ROOT"], os.environ["OADFDI_TMP"]
 sys.path[:0] = [ROOT + "/tests", ROOT + "/libreoffice", ROOT + "/libreoffice/pythonpath"]
@@ -16,23 +16,23 @@ def print(*a):
 def run(*_):
     try:
         main(uno.getComponentContext())
-        print("TUDO OK")
+        print("ALL OK")
     except BaseException:
         print(traceback.format_exc())
-    print("FIM")
+    print("END")
 
 
 def main(ctx):
     import mock_fusion, openadfdi, openadfdi_core as core
-    print("CAs do SSL:", core._ssl_context().cert_store_stats())
+    print("SSL CAs:", core._ssl_context().cert_store_stats())
 
     srv, url = mock_fusion.start()
     msgs, forms = [], []
-    class App(openadfdi.OpenADFdi):  # so os dialogos sao substituidos
+    class App(openadfdi.OpenADFdi):  # only the dialogs are replaced
         def box(self, text, kind=None, buttons=None): msgs.append(text); return 2
         def form(self, title, fields): return dict({f[0]: f[2] for f in fields}, **forms.pop(0))
     app = App(ctx)
-    print("idioma:", app.ui_language())
+    print("language:", app.ui_language())
     desk = app.desktop
     hid = PropertyValue("Hidden", 0, False, 0)
     doc = desk.loadComponentFromURL("private:factory/scalc", "_blank", 0, (hid,))
@@ -46,18 +46,18 @@ def main(ctx):
     s, m = doc.Sheets.getByName("suppliers"), doc.Sheets.getByName("~suppliers")
     cell = lambda c, r: s.getCellByPosition(c, r)
     assert not m.IsVisible and not s.Columns.getByIndex(2).IsVisible
-    assert (cell(3, 1).String, cell(4, 1).String, cell(5, 2).String) == ("300000003273000000", "=Forn 0", "00001")
+    assert (cell(3, 1).String, cell(4, 1).String, cell(5, 2).String) == ("300000003273000000", "=Vendor 0", "00001")
     assert go("validate") in ("No changes.", "Nenhuma alteração.")
-    cell(4, 1).String = "Novo"; cell(0, 2).String = "DELETE"; cell(3, 3).String = "1"; cell(7, 4).String = "25/12/2026"; cell(6, 5).Value = 77.25
-    n = 1204; cell(4, n).String = "Criado"; cell(5, n).String = "00077"
-    t = time.time(); out = go("upload"); print("envio: %.1fs" % (time.time() - t))
+    cell(4, 1).String = "New name"; cell(0, 2).String = "DELETE"; cell(3, 3).String = "1"; cell(7, 4).String = "25/12/2026"; cell(6, 5).Value = 77.25
+    n = 1204; cell(4, n).String = "Created Co"; cell(5, n).String = "00077"
+    t = time.time(); out = go("upload"); print("upload time: %.1fs" % (time.time() - t))
     assert out.startswith(("5 sent, 0 failed, 1", "5 enviada")), out
     db = list(srv.db.values())
-    assert (db[0]["Supplier"], db[2]["InactiveDate"], db[3]["CreditLimit"], db[-1]["SupplierNumber"]) == ("Novo", "2026-12-25", 77.25, "00077"), db[:4]
+    assert (db[0]["Supplier"], db[2]["InactiveDate"], db[3]["CreditLimit"], db[-1]["SupplierNumber"]) == ("New name", "2026-12-25", 77.25, "00077"), db[:4]
     cell(3, 3).String = "300000003273000002"
     assert go("validate") in ("No changes.", "Nenhuma alteração.")
     path = "file://" + TMP
-    for ext, flt in (("ods", "calc8"), ("xlsx", "Calc MS Excel 2007 XML")):  # salvar, reabrir e continuar
+    for ext, flt in (("ods", "calc8"), ("xlsx", "Calc MS Excel 2007 XML")):  # save, reopen and continue
         doc.storeToURL(path + "/t." + ext, (PropertyValue("FilterName", 0, flt, 0),))
         old, doc = doc, desk.loadComponentFromURL(path + "/t." + ext, "_blank", 0, (hid,))
         s = doc.Sheets.getByName("suppliers"); doc.CurrentController.setActiveSheet(s)

@@ -1,19 +1,19 @@
-/* Nucleo do OpenADFdi em JavaScript. Espelha libreoffice/pythonpath/openadfdi_core.py. */
+/* OpenADFdi core in JavaScript. Mirrors libreoffice/pythonpath/openadfdi_core.py. */
 (function (root) {
   "use strict";
-  const BASE = "/fscmRestApi/resources/11.13.18.05/"; // DELETE/EXCLUIR aceitos em qualquer idioma
+  const BASE = "/fscmRestApi/resources/11.13.18.05/"; // DELETE/EXCLUIR accepted in any language
   const DELETE = ["DELETE", "EXCLUIR"];
   let pt = false;
-  const setLanguage = code => { pt = /^pt/i.test(code || ""); }; // demais idiomas: ingles
+  const setLanguage = code => { pt = /^pt/i.test(code || ""); }; // other languages: English
   const t = (text, ...a) => (pt && root.OpenADFdiPT && root.OpenADFdiPT[text] || text).replace(/\{(\d)\}/g, (_, i) => a[i]);
   const PAGE = 500, CELL_LIMIT = 32000;
 
   class FusionError extends Error { constructor(m, status) { super(m); this.status = status || 0; } }
 
-  // IDs do Fusion tem 18 digitos e nao cabem em Number: ficam como texto.
+  // Fusion IDs have 18 digits and do not fit in a Number: they are kept as text.
   const TOKEN = /"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
   const parse = s => JSON.parse(s.replace(TOKEN, t => /^-?\d{16,}$/.test(t) ? '"' + t + '"' : t));
-  // ...e voltam a ser numero no corpo enviado.
+  // ...and become numbers again in the request body.
   function bodyJson(body, columns) {
     const ints = new Set(columns.filter(c => !isText(c)).map(c => c.name));
     return "{" + Object.entries(body).map(([k, v]) => JSON.stringify(k) + ":" +
@@ -52,7 +52,7 @@
     try {
       const d = JSON.parse(raw);
       text = (d["o:errorDetails"] || []).map(x => x.detail || "").join("; ") || d.detail || d.title || raw;
-    } catch (e) { /* texto puro */ }
+    } catch (e) { /* plain text */ }
     return text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 400);
   }
   const base64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
@@ -142,7 +142,7 @@
     if (cell === null || cell === undefined || cell === "") return null;
     const s = String(cell).trim();
     if (!isText(c)) {
-      if (typeof cell === "number" && Math.abs(cell) >= 1e15) // a planilha ja perdeu os ultimos digitos
+      if (typeof cell === "number" && Math.abs(cell) >= 1e15) // the spreadsheet has already lost the last digits
         throw new Error(t("number too long for a numeric cell: format it as text and type it again"));
       const n = /^-?\d+,\d+$/.test(s) ? s.replace(",", ".") : s;
       if (!/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(n)) throw new Error(t("invalid number: {0}", cell));
@@ -223,7 +223,7 @@
     if (op.kind === "delete") { await client.request("DELETE", op.key); return null; }
     const item = op.kind === "update" ? await client.request("PATCH", op.key, null, body())
                                       : await client.request("POST", meta.resource, null, body());
-    if (op.kind === "update") { // sucesso HTTP nao basta: o valor antigo de volta significa que nada foi gravado
+    if (op.kind === "update") { // HTTP success is not enough: getting the old value back means nothing was saved
       const old = snaps.get(op.key), kept = names.filter((n, i) => n in op.body && item[n] !== undefined && JSON.stringify(item[n]) === JSON.stringify(old[i]));
       if (kept.length) throw new FusionError(t("Fusion accepted the request but did not change: {0}", kept.join(", ")), 409);
     }
@@ -257,7 +257,7 @@
     return { meta, snaps: new Map(grid.filter(r => r[1]).map(r => [r[1], parse(r[2])])) };
   }
   const header = cols => [t("Action"), "Status", t("Key")].concat(cols.map(c => c.name + (c.required ? " *" : "")));
-  // Colunas A-C podem estar em outro idioma: a planilha circula entre usuarios.
+  // Columns A-C may be in another language: sheets are shared between users.
   const headerOk = (head, cols) => ["Action", "Ação"].includes(head[0]) && ["Key", "Chave"].includes(head[2]) &&
     header(cols).every((h, i) => i < 3 || h === head[i]);
 

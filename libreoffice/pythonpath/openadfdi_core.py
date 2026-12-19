@@ -1,4 +1,4 @@
-"""Nucleo do OpenADFdi (sem UNO): REST do Fusion, validacao e envio. So stdlib."""
+"""OpenADFdi core (no UNO): Fusion REST, validation and upload. Stdlib only."""
 import base64
 import datetime as dt
 import json
@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 
 BASE = "/fscmRestApi/resources/11.13.18.05/"
-DELETE = ("DELETE", "EXCLUIR")  # aceitos em qualquer idioma
+DELETE = ("DELETE", "EXCLUIR")  # accepted in any language
 PAGE = 500
 CELL_LIMIT = 32000
 
@@ -21,7 +21,7 @@ _lang = {"pt": False}
 
 
 def set_language(code):
-    """pt* usa portugues; qualquer outro idioma usa ingles."""
+    """pt* uses Portuguese; any other language uses English."""
     _lang["pt"] = (code or "").lower().startswith("pt")
 
 
@@ -34,7 +34,7 @@ def header(cols):
 
 
 def header_ok(head, cols):
-    """Colunas A-C podem estar em outro idioma: a planilha circula entre usuarios."""
+    """Columns A-C may be in another language: sheets are shared between users."""
     return list(head[3:]) == header(cols)[3:] and head[0] in ("Action", "Ação") and head[2] in ("Key", "Chave")
 
 
@@ -45,7 +45,7 @@ class FusionError(Exception):
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    # Seguir o redirect mandaria o cabecalho Authorization para outro host.
+    # Following the redirect would send the Authorization header to another host.
     def redirect_request(self, *a, **k):
         return None
 
@@ -70,7 +70,7 @@ def clean_resource(resource):
 
 
 def key_from_href(href, resource):
-    """Chave = caminho do link self relativo a BASE; recusa link de outro recurso."""
+    """Key = self link path relative to BASE; rejects links to another resource."""
     path = urllib.parse.urlsplit(href).path
     key = path.split("/resources/", 1)[-1].split("/", 1)[-1]
     check_key(key, resource)
@@ -85,7 +85,7 @@ def check_key(key, resource):
 
 def _ssl_context():
     ctx = ssl.create_default_context()
-    # O Python embutido do LibreOffice no macOS pode vir sem as CAs do sistema.
+    # LibreOffice's bundled Python on macOS may come without the system CAs.
     if not ctx.cert_store_stats()["x509_ca"] and os.path.exists("/etc/ssl/cert.pem"):
         ctx.load_verify_locations("/etc/ssl/cert.pem")
     return ctx
@@ -148,7 +148,7 @@ class Client:
         return parse_describe(self.request("GET", resource + "/describe")[0], resource)
 
     def fetch(self, resource, names, q="", limit=500, progress=None):
-        """Devolve (linhas, ha_mais). Cada linha: {"key", "values"}."""
+        """Returns (rows, has_more). Each row: {"key", "values"}."""
         out, more = [], True
         while more and len(out) < limit:
             params = {"limit": min(PAGE, limit - len(out)), "offset": len(out),
@@ -200,14 +200,14 @@ def pick_columns(columns, wanted):
     return [by[n] for n in dict.fromkeys(names)]
 
 
-# ---------- celulas ----------
+# ---------- cells ----------
 
 def is_text(col):
     return col["type"] not in ("number", "integer")
 
 
 def text_columns(cols, rows):
-    """Colunas gravadas como texto: as nao numericas e as que tem inteiros longos."""
+    """Columns stored as text: non-numeric ones and those holding long integers."""
     return [is_text(c) or any(isinstance(to_cell(c, r["values"][i]), str) and r["values"][i] is not None for r in rows)
             for i, c in enumerate(cols)]
 
@@ -221,11 +221,11 @@ def to_cell(col, v):
         return json.dumps(v, ensure_ascii=False)
     if not is_text(col) and isinstance(v, (int, float)) and abs(v) < 1e15:
         return float(v)
-    return str(v)  # inteiros longos viram texto: a planilha so guarda 15 digitos
+    return str(v)  # long integers become text: spreadsheets only keep 15 digits
 
 
 def parse_cell(col, cell):
-    """Valor da celula -> valor JSON. ValueError com mensagem para o usuario."""
+    """Cell value -> JSON value. Raises ValueError with a user-facing message."""
     if cell is None or cell == "":
         return None
     kind = col["type"]
@@ -239,7 +239,7 @@ def parse_cell(col, cell):
             n = int(s) if re.fullmatch(r"-?\d+", s) else float(s)
         else:
             n = cell
-            if abs(n) >= 1e15:  # a planilha ja perdeu os ultimos digitos
+            if abs(n) >= 1e15:  # the spreadsheet has already lost the last digits
                 raise ValueError(t("number too long for a numeric cell: format it as text and type it again"))
         if isinstance(n, float) and n.is_integer():
             n = int(n)
@@ -274,17 +274,17 @@ def parse_cell(col, cell):
 
 
 def _base(col, v):
-    """Valor original normalizado do mesmo jeito que a celula."""
+    """Original value normalized the same way as the cell."""
     try:
         return parse_cell(dict(col, max=0), to_cell(col, v))
     except ValueError:
         return v
 
 
-# ---------- plano e envio ----------
+# ---------- plan and upload ----------
 
 def plan(meta, rows, snaps):
-    """rows: [{"row","action","key","cells"}]. Devolve so linhas com algo a fazer ou com erro."""
+    """rows: [{"row","action","key","cells"}]. Returns only rows with something to do or with errors."""
     ops, seen = [], set()
     cols, can = meta["columns"], meta["can"]
     for r in rows:
@@ -345,7 +345,7 @@ def summary(ops):
 
 
 def send(client, meta, op, snaps):
-    """Executa uma operacao. Devolve a linha nova ({"key","values"}) ou None se excluida."""
+    """Runs one operation. Returns the new row ({"key","values"}) or None if deleted."""
     names = [c["name"] for c in meta["columns"]]
     res, headers = meta["resource"], {}
     if op["key"]:
@@ -360,7 +360,7 @@ def send(client, meta, op, snaps):
         return None
     if op["kind"] == "update":
         item = client.request("PATCH", op["key"], body=op["body"], headers=headers)[0]
-        # sucesso HTTP nao basta: o valor antigo de volta significa que nada foi gravado
+        # HTTP success is not enough: getting the old value back means nothing was saved
         kept = [n for n, old in zip(names, snaps[op["key"]]) if n in op["body"] and n in item and item[n] == old]
         if kept:
             raise FusionError(t("Fusion accepted the request but did not change: {0}", ", ".join(kept)), 409)
@@ -370,7 +370,7 @@ def send(client, meta, op, snaps):
 
 
 def upload(client, meta, ops, snaps, report):
-    """report(op, ok, mensagem, linha). Para no primeiro 401 para nao bloquear o usuario."""
+    """report(op, ok, message, row). Stops at the first 401 to avoid locking the user out."""
     if client.host != meta["host"]:
         raise FusionError(t("The sheet belongs to {0}, but you are connected to {1}", meta["host"], client.host))
     order = {"delete": 0, "update": 1, "create": 2}
@@ -389,7 +389,7 @@ def upload(client, meta, ops, snaps, report):
 
 
 def dump_meta(meta, snaps):
-    """Celulas da folha oculta: coluna A = config + colunas; B/C = chave e original."""
+    """Hidden sheet cells: column A = config + columns; B/C = key and original."""
     left = [json.dumps({k: v for k, v in meta.items() if k != "columns"})] + [json.dumps(c) for c in meta["columns"]]
     right = [(k, json.dumps(v)) for k, v in snaps.items()]
     if any(len(v) > CELL_LIMIT for _, v in right):
