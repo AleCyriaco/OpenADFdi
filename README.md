@@ -151,6 +151,10 @@ O Fusion simulado responde em `http://127.0.0.1:8765`, recurso `suppliers`, usu�
 - Textos ficam em inglês no código e em português em `libreoffice/pythonpath/openadfdi_pt.json`.
 - O ONLYOFFICE 10.0 para macOS descarta o corpo do `PATCH`. Por isso o plugin envia `POST` com `X-HTTP-Method-Override: PATCH`.
 
+## Licença
+
+[MIT](LICENSE): pode usar, modificar e redistribuir, mantendo o aviso de copyright. Sem garantia.
+
 ## Marcas
 
 Oracle, Oracle Fusion e ADF são marcas da Oracle. LibreOffice e ONLYOFFICE pertencem aos respectivos donos.
