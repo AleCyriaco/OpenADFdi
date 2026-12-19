@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>OpenADFdi</title>
+<script src="../v1/plugins.js"></script><script src="../v1/plugins-ui.js"></script>
+<link rel="stylesheet" href="../v1/plugins.css">
+<style>
+body{margin:0;padding:12px;font:12px/1.4 Arial,sans-serif;box-sizing:border-box}
+label{display:block;margin:8px 0 2px}input{width:100%;box-sizing:border-box;height:24px;padding:2px 6px}
+summary{cursor:pointer;font-weight:bold;overflow-wrap:anywhere}button{width:100%;min-height:26px;margin-top:8px}
+section{margin-top:14px;padding-top:10px;border-top:1px solid #8884}h2{font-size:12px;margin:0}
+#msg{margin-top:14px;overflow-wrap:anywhere}#msg.bad{color:#c0392b}#ask{border:1px solid #c98a00;padding:8px;margin-top:14px;overflow-wrap:anywhere}
+</style></head><body>
+<details id="login" open><summary id="login-title" data-t>Connection</summary>
+<label for="host" data-t>Environment URL</label><input id="host" class="form-control" placeholder="https://...oraclecloud.com">
+<label for="user" data-t>User</label><input id="user" class="form-control" autocomplete="off">
+<label for="password" data-t>Password</label><input id="password" class="form-control" type="password" autocomplete="off">
+<label for="token" data-t>or access token (SSO environments)</label><input id="token" class="form-control" type="password" autocomplete="off">
+<button class="btn-text-default" data-do="connect" data-t>Connect</button></details>
+<section><h2 data-t>Download</h2>
+<label for="resource" data-t>REST resource</label><input id="resource" class="form-control" placeholder="suppliers">
+<label for="q" data-t>Filter (q)</label><input id="q" class="form-control" placeholder="Supplier LIKE 'A%'">
+<label for="columns" data-t>Columns, comma-separated (blank = all)</label><input id="columns" class="form-control" placeholder="SupplierId,Supplier">
+<label for="limit" data-t>Maximum rows</label><input id="limit" class="form-control" value="500">
+<button class="btn-text-default" data-do="download" data-t>Download into a new sheet</button></section>
+<section><h2 data-t>Current sheet</h2>
+<button class="btn-text-default" data-do="refresh" data-t>Refresh from Fusion</button>
+<button class="btn-text-default" data-do="validate" data-t>Validate</button>
+<button class="btn-text-default submit" data-do="upload" data-t>Send to Fusion...</button></section>
+<div id="ask" role="alertdialog" aria-labelledby="ask-text" hidden><div id="ask-text"></div>
+<button id="yes" class="btn-text-default submit" data-t>Continue</button><button id="no" class="btn-text-default" data-t>Cancel</button></div>
+<div id="msg" role="status"></div>
+<script src="pt.js"></script><script src="core.js"></script><script src="plugin.js"></script>
+</body></html>

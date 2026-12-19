@@ -1,0 +1,30 @@
+{
+  "name": "OpenADFdi",
+  "guid": "asc.{DC486850-5D4B-4543-A186-94811AE03D1D}",
+  "version": "0.1.2",
+  "minVersion": "8.2.0",
+  "variations": [
+    {
+      "description": "Spreadsheets connected to the Oracle Fusion REST API",
+      "url": "index.html",
+      "icons": [
+        "resources/icon.png",
+        "resources/icon@2x.png"
+      ],
+      "isViewer": false,
+      "EditorsSupport": [
+        "cell"
+      ],
+      "type": "panelRight",
+      "isVisual": true,
+      "isModal": false,
+      "isInsideMode": true,
+      "initDataType": "none",
+      "initData": "",
+      "buttons": [],
+      "descriptionLocale": {
+        "pt-BR": "Planilhas conectadas à API REST do Oracle Fusion"
+      }
+    }
+  ]
+}
